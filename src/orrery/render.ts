@@ -534,14 +534,14 @@ export function renderOrrery(
       const on = !hoverId || mid === hoverId || (keep ? keep.has(mid) : false);
       (mesh.material as THREE.MeshBasicMaterial).opacity = on ? BASE_OP : DIM_OP;
     });
-    mount.classList.toggle("orrery-tags-cursor-pointer", !!hoverId);
+    mount.classList.toggle("orrery-pro-cursor-pointer", !!hoverId);
   });
 
   // ---- force-reactive 3D drag (optional) -------------------------------
   // Pointer projection stays under our control; d3-force-3d supplies the same
   // link-spring, Barnes-Hut charge, and damping model used by the graph engine.
   const dom = graph.renderer().domElement;
-  mount.classList.toggle("orrery-tags-node-drag-enabled", options.enableDrag);
+  mount.classList.toggle("orrery-pro-node-drag-enabled", options.enableDrag);
 
   type PhysicsLink = { source: ON; target: ON };
   type FixedPosition = {
@@ -604,7 +604,7 @@ export function renderOrrery(
     nodeMeshes.forEach((mesh) => {
       (mesh.material as THREE.MeshBasicMaterial).opacity = BASE_OP;
     });
-    mount.classList.remove("orrery-tags-cursor-pointer");
+    mount.classList.remove("orrery-pro-cursor-pointer");
   }
 
   function resetVelocitySettleState(): void {
@@ -759,12 +759,12 @@ export function renderOrrery(
   // Canvas-level control: input changes the live force immediately; change
   // persists only after the thumb is released, avoiding a disk write per sample.
   const gravityControl = document.createElement("div");
-  gravityControl.className = "orrery-tags-gravity-control";
+  gravityControl.className = "orrery-pro-gravity-control";
   const gravityLabel = document.createElement("span");
-  gravityLabel.className = "orrery-tags-gravity-label";
+  gravityLabel.className = "orrery-pro-gravity-label";
   gravityLabel.textContent = "引力";
   const gravitySlider = document.createElement("input");
-  gravitySlider.className = "orrery-tags-gravity-slider";
+  gravitySlider.className = "orrery-pro-gravity-slider";
   gravitySlider.type = "range";
   gravitySlider.min = String(GRAVITY_STRENGTH_MIN * 100);
   gravitySlider.max = String(GRAVITY_STRENGTH_MAX * 100);
@@ -773,7 +773,7 @@ export function renderOrrery(
   gravitySlider.disabled = !options.enableDrag;
   gravitySlider.setAttribute("aria-label", "3D 拖拽引力强度");
   const gravityOutput = document.createElement("output");
-  gravityOutput.className = "orrery-tags-gravity-output";
+  gravityOutput.className = "orrery-pro-gravity-output";
   gravityOutput.textContent = `${Math.round(gravityStrength * 100)}%`;
   gravityControl.title = options.enableDrag
     ? "调整拖拽时其他节点受力的强弱"
@@ -790,11 +790,11 @@ export function renderOrrery(
       const result = options.onGravityStrengthCommit?.(gravityStrength);
       if (result) {
         void result.catch((error) =>
-          console.error("[Orrery Tags] Could not save gravity strength", error)
+          console.error("[Orrery Pro] Could not save gravity strength", error)
         );
       }
     } catch (error) {
-      console.error("[Orrery Tags] Could not save gravity strength", error);
+      console.error("[Orrery Pro] Could not save gravity strength", error);
     }
   };
   const stopControlPointer = (event: PointerEvent) => event.stopPropagation();
@@ -811,7 +811,7 @@ export function renderOrrery(
     : null;
   let lastPerformancePaintAt = Number.NEGATIVE_INFINITY;
   if (performancePanel) {
-    performancePanel.className = "orrery-tags-performance-stats";
+    performancePanel.className = "orrery-pro-performance-stats";
     performancePanel.setAttribute(
       "aria-label",
       "Orrery interaction performance statistics"
@@ -994,7 +994,7 @@ export function renderOrrery(
     pauseAutoRotate();
     controls.enabled = false;
     clearHoverVisuals();
-    mount.classList.add("orrery-tags-force-dragging");
+    mount.classList.add("orrery-pro-force-dragging");
     try {
       dom.setPointerCapture(e.pointerId);
     } catch {
@@ -1079,7 +1079,7 @@ export function renderOrrery(
     dragMoved = false;
     controls.enabled = true;
     clearHoverVisuals();
-    mount.classList.remove("orrery-tags-force-dragging");
+    mount.classList.remove("orrery-pro-force-dragging");
 
     if (shouldSettle && physicsSimulation) {
       resetVelocitySettleState();
@@ -1218,9 +1218,9 @@ export function renderOrrery(
       gravityControl.remove();
       performancePanel?.remove();
       mount.classList.remove(
-        "orrery-tags-node-drag-enabled",
-        "orrery-tags-force-dragging",
-        "orrery-tags-cursor-pointer"
+        "orrery-pro-node-drag-enabled",
+        "orrery-pro-force-dragging",
+        "orrery-pro-cursor-pointer"
       );
       if (edgeObj) {
         edgeObj.geometry.dispose();

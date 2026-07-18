@@ -1,6 +1,6 @@
-# Orrery Tags
+# Orrery Pro
 
-Orrery Tags is a private derivative of [c-miles/Orrery](https://github.com/c-miles/orrery). It renders an Obsidian vault as a slowly rotating 3D galaxy while using the global Graph View's color groups as its single source of truth.
+Orrery Pro is an independent, open-source derivative of [c-miles/Orrery](https://github.com/c-miles/orrery). It renders an Obsidian vault as a 3D galaxy while using the global Graph View's color groups as its single source of truth.
 
 ## Graph View color synchronization
 
@@ -11,11 +11,11 @@ Orrery Tags is a private derivative of [c-miles/Orrery](https://github.com/c-mil
 - Folder grouping, folder filtering, custom tag priority, and Orrery-specific color overrides are intentionally absent.
 - The Graph View's main search/filter box is not copied, because it is commonly a temporary visibility filter rather than a durable color rule.
 
-Edit colors, queries, and priority in the global Graph View. Orrery checks for rule changes when its view regains focus. You can also run **Orrery Tags: Refresh colors from Graph View** or use **Refresh now** in plugin settings.
+Edit colors, queries, and priority in the global Graph View. Orrery Pro checks for rule changes when its view regains focus. You can also run **Orrery Pro: Refresh colors from Graph View** or use **Refresh now** in plugin settings.
 
 ## Using it
 
-Click the orbit icon in the left ribbon, or run **Orrery Tags: Open** from the command palette.
+Click the orbit icon in the left ribbon, or run **Orrery Pro: Open** from the command palette.
 
 While it is open:
 
@@ -31,17 +31,21 @@ While it is open:
 
 You can embed the full-vault orrery in a note:
 
-    ```orrery-tags
+    ```orrery-pro
     height: 420
     ```
 
-`height` is optional and defaults to 360 pixels. Embedded graphs use the same global Graph View colors; there are no separate `tag` or `folder` parameters.
+`height` is optional and defaults to 360 pixels. Embedded graphs use the same global Graph View colors; there are no separate `tag` or `folder` parameters. Existing `orrery-tags` code blocks remain supported as a compatibility alias.
 
 ## Compatibility
 
-Obsidian's public plugin API does not expose the full Search query matcher used by Graph View, so this self-use derivative intentionally calls the same internal matcher as Core Graph. Version 0.3.5 is validated against Obsidian 1.12.7 and fails with an explicit message if that interface is unavailable; it never silently substitutes a partial query parser.
+Obsidian's public plugin API does not expose the full Search query matcher used by Graph View, so Orrery Pro intentionally calls the same internal matcher as Core Graph. Version 1.0.0 is validated against Obsidian 1.12.7 and fails with an explicit message if that interface is unavailable; it never silently substitutes a partial query parser. This private-interface dependency is the current compatibility boundary, so GitHub releases are supported but community-directory submission is intentionally out of scope.
 
-The core Search pane must have initialized a query object. In a fresh workspace, run any search once and then refresh Orrery Tags if prompted.
+The core Search pane must have initialized a query object. In a fresh workspace, run any search once and then refresh Orrery Pro if prompted.
+
+## Releases
+
+Each release tag must exactly match `manifest.json`'s version and publishes production `main.js`, `manifest.json`, and `styles.css` as GitHub Release assets. Version 1.0.0 is release-ready but is not tagged or released until its GitHub Actions run is separately approved.
 
 ## Development
 

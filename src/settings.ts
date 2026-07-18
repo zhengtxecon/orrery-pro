@@ -1,5 +1,5 @@
 import { Notice, PluginSettingTab, Setting, type App } from "obsidian";
-import type OrreryPlugin from "./main";
+import type OrreryProPlugin from "./main";
 import type { OrreryOptions } from "./orrery/types";
 
 export interface OrrerySettings {
@@ -108,9 +108,9 @@ export function optionsFromSettings(
 }
 
 export class OrrerySettingTab extends PluginSettingTab {
-  plugin: OrreryPlugin;
+  plugin: OrreryProPlugin;
 
-  constructor(app: App, plugin: OrreryPlugin) {
+  constructor(app: App, plugin: OrreryProPlugin) {
     super(app, plugin);
     this.plugin = plugin;
   }
@@ -130,7 +130,7 @@ export class OrrerySettingTab extends PluginSettingTab {
           new Notice(
             count
               ? `Refreshed Graph View colors in ${count} Orrery view${count === 1 ? "" : "s"}.`
-              : "Open an Orrery Tags view, then refresh again."
+              : "Open an Orrery Pro view, then refresh again."
           );
         })
       );
@@ -271,8 +271,8 @@ export class OrrerySettingTab extends PluginSettingTab {
     }
 
     containerEl.createEl("p", {
-      text: "Change colors, search rules, and their priority in the global Graph View. Orrery Tags checks for rule changes whenever its view regains focus.",
-      cls: "orrery-tags-settings-note",
+      text: "Change colors, search rules, and their priority in the global Graph View. Orrery Pro checks for rule changes whenever its view regains focus.",
+      cls: "orrery-pro-settings-note",
     });
   }
 }

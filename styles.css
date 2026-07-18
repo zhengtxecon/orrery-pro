@@ -1,13 +1,13 @@
 /* Orrery — a cinematic 3D graph of your vault. */
 
-.orrery-tags-root {
+.orrery-pro-root {
   display: flex;
   flex-direction: column;
   height: 100%;
   background: #05060a;
 }
 
-.orrery-tags-canvas {
+.orrery-pro-canvas {
   flex: 1 1 auto;
   position: relative;
   min-height: 400px;
@@ -16,21 +16,21 @@
 
 /* Cursor feedback over the orrery, toggled from JS via classes (so the renderer
    never writes element.style directly). Grabbing wins while a node is dragged. */
-.orrery-tags-cursor-pointer,
-.orrery-tags-cursor-pointer canvas {
+.orrery-pro-cursor-pointer,
+.orrery-pro-cursor-pointer canvas {
   cursor: pointer;
 }
-.orrery-tags-node-drag-enabled.orrery-tags-cursor-pointer,
-.orrery-tags-node-drag-enabled.orrery-tags-cursor-pointer canvas {
+.orrery-pro-node-drag-enabled.orrery-pro-cursor-pointer,
+.orrery-pro-node-drag-enabled.orrery-pro-cursor-pointer canvas {
   cursor: grab;
 }
-.orrery-tags-force-dragging,
-.orrery-tags-force-dragging canvas {
+.orrery-pro-force-dragging,
+.orrery-pro-force-dragging canvas {
   cursor: grabbing;
 }
 
 /* Live force control shared by the full view and embedded orreries. */
-.orrery-tags-gravity-control {
+.orrery-pro-gravity-control {
   position: absolute;
   z-index: 5;
   top: 12px;
@@ -53,12 +53,12 @@
   user-select: none;
 }
 
-.orrery-tags-gravity-label {
+.orrery-pro-gravity-label {
   color: var(--text-normal);
   font-weight: 600;
 }
 
-.orrery-tags-gravity-slider {
+.orrery-pro-gravity-slider {
   width: 100%;
   min-width: 0;
   margin: 0;
@@ -66,18 +66,18 @@
   cursor: pointer;
 }
 
-.orrery-tags-gravity-slider:disabled {
+.orrery-pro-gravity-slider:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
 
-.orrery-tags-gravity-output {
+.orrery-pro-gravity-output {
   color: var(--text-normal);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.orrery-tags-performance-stats {
+.orrery-pro-performance-stats {
   position: absolute;
   z-index: 5;
   top: 12px;
@@ -100,19 +100,19 @@
 }
 
 @media (max-width: 520px) {
-  .orrery-tags-gravity-control {
+  .orrery-pro-gravity-control {
     grid-template-columns: auto minmax(72px, 1fr) 3.4em;
     left: 12px;
   }
 
-  .orrery-tags-performance-stats {
+  .orrery-pro-performance-stats {
     top: 56px;
     max-width: calc(100% - 24px);
   }
 }
 
-/* Embedded-in-a-note orrery (the ```orrery-tags code block). Height set inline. */
-.orrery-tags-embed {
+/* Embedded-in-a-note orrery (the ```orrery-pro code block). Height set inline. */
+.orrery-pro-embed {
   width: 100%;
   border-radius: 12px;
   overflow: hidden;
@@ -122,20 +122,20 @@
   margin-bottom: 18px;
 }
 
-.orrery-tags-error {
+.orrery-pro-error {
   color: #ff8080;
   padding: 12px;
   font-size: 0.85em;
 }
 
-.orrery-tags-status {
+.orrery-pro-status {
   color: var(--text-muted);
   padding: 12px;
   font-size: var(--font-ui-smaller);
 }
 
 /* muted helper text in the settings tab */
-.orrery-tags-settings-note {
+.orrery-pro-settings-note {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
 }

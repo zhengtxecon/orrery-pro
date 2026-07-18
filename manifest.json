@@ -1,9 +1,10 @@
 {
-  "id": "orrery-tags",
-  "name": "Orrery Tags",
-  "version": "0.3.5",
+  "id": "orrery-pro",
+  "name": "Orrery Pro",
+  "version": "1.0.0",
   "minAppVersion": "1.12.7",
   "description": "Explore your vault as a 3D galaxy colored by global Graph View rules.",
   "author": "Tianxiang Zheng",
+  "authorUrl": "https://github.com/zhengtxecon",
   "isDesktopOnly": true
 }

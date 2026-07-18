@@ -116,7 +116,7 @@ function searchQueryConstructor(app: App): SearchQueryConstructor {
   }
 
   throw new GraphColorSyncError(
-    "Obsidian's Graph query engine is not initialized. Open the core Search pane, run any search once, then refresh Orrery Tags."
+    "Obsidian's Graph query engine is not initialized. Open the core Search pane, run any search once, then refresh Orrery Pro."
   );
 }
 

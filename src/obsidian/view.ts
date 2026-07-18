@@ -1,5 +1,5 @@
 import { ItemView, type WorkspaceLeaf } from "obsidian";
-import type OrreryPlugin from "../main";
+import type OrreryProPlugin from "../main";
 import { renderOrrery } from "../orrery/render";
 import type { OrreryHandle, OrreryNode } from "../orrery/types";
 import { optionsFromSettings } from "../settings";
@@ -10,10 +10,10 @@ import {
 } from "./graph-data";
 import { openNoteInTab } from "./open-note";
 
-export const ORRERY_VIEW_TYPE = "orrery-tags-view";
+export const ORRERY_VIEW_TYPE = "orrery-pro-view";
 
 export class OrreryView extends ItemView {
-  plugin: OrreryPlugin;
+  plugin: OrreryProPlugin;
   private handle: OrreryHandle | null = null;
   private ro: ResizeObserver | null = null;
   private renderToken = 0;
@@ -22,7 +22,7 @@ export class OrreryView extends ItemView {
   private lastGraphGroupSignature = "";
   private lastNodeGroupSignature = "";
 
-  constructor(leaf: WorkspaceLeaf, plugin: OrreryPlugin) {
+  constructor(leaf: WorkspaceLeaf, plugin: OrreryProPlugin) {
     super(leaf);
     this.plugin = plugin;
   }
@@ -32,7 +32,7 @@ export class OrreryView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Orrery Tags";
+    return "Orrery Pro";
   }
 
   getIcon(): string {
@@ -106,7 +106,7 @@ export class OrreryView extends ItemView {
     try {
       snapshot = await buildVaultGraph(this.plugin.app);
     } catch (error) {
-      console.error("[Orrery Tags] Could not refresh Graph View colors", error);
+      console.error("[Orrery Pro] Could not refresh Graph View colors", error);
       return;
     }
 
@@ -129,10 +129,10 @@ export class OrreryView extends ItemView {
 
     const root = this.contentEl;
     root.empty();
-    root.addClass("orrery-tags-root");
-    const mount = root.createDiv({ cls: "orrery-tags-canvas" });
+    root.addClass("orrery-pro-root");
+    const mount = root.createDiv({ cls: "orrery-pro-canvas" });
     mount.createDiv({
-      cls: "orrery-tags-status",
+      cls: "orrery-pro-status",
       text: "Loading Graph View colors…",
     });
 
@@ -141,10 +141,10 @@ export class OrreryView extends ItemView {
       snapshot = prebuilt ?? (await buildVaultGraph(this.plugin.app));
     } catch (error) {
       if (token !== this.renderToken) return;
-      console.error("[Orrery Tags] Could not load Graph View colors", error);
+      console.error("[Orrery Pro] Could not load Graph View colors", error);
       mount.empty();
       mount.createDiv({
-        cls: "orrery-tags-error",
+        cls: "orrery-pro-error",
         text: `Could not sync Graph View colors. ${
           error instanceof Error ? error.message : String(error)
         }`,
@@ -159,7 +159,7 @@ export class OrreryView extends ItemView {
     this.lastNodeGroupSignature = snapshot.nodeGroupSignature;
 
     if (!snapshot.data.nodes.length) {
-      mount.createDiv({ cls: "orrery-tags-error", text: "No notes in this vault." });
+      mount.createDiv({ cls: "orrery-pro-error", text: "No notes in this vault." });
       return;
     }
 

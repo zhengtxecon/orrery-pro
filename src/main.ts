@@ -8,7 +8,7 @@ import {
 import { ORRERY_VIEW_TYPE, OrreryView } from "./obsidian/view";
 import { registerCodeblock } from "./obsidian/codeblock";
 
-export default class OrreryPlugin extends Plugin {
+export default class OrreryProPlugin extends Plugin {
   settings: OrrerySettings = DEFAULT_SETTINGS;
 
   async onload(): Promise<void> {
@@ -17,7 +17,7 @@ export default class OrreryPlugin extends Plugin {
 
     this.registerView(ORRERY_VIEW_TYPE, (leaf) => new OrreryView(leaf, this));
 
-    this.addRibbonIcon("orbit", "Open Orrery Tags", () => void this.activateView());
+    this.addRibbonIcon("orbit", "Open Orrery Pro", () => void this.activateView());
     this.addCommand({
       id: "open",
       name: "Open",
@@ -60,7 +60,7 @@ export default class OrreryPlugin extends Plugin {
     new Notice(
       count
         ? `Refreshed Graph View colors in ${count} Orrery view${count === 1 ? "" : "s"}.`
-        : "Open an Orrery Tags view, then run this command again."
+        : "Open an Orrery Pro view, then run this command again."
     );
   }
 
