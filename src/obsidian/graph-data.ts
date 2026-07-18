@@ -1,26 +1,44 @@
-// The one place that touches Obsidian's vault API. Harvests markdown paths +
-// the resolved-links index, then hands off to the pure buildGraph() so all the
-// graph shaping stays testable without a vault.
+// Obsidian adapter: load markdown content, evaluate Core Graph color groups,
+// then hand the resulting group ids to the pure graph builder.
 import type { App } from "obsidian";
-import { buildGraph, foldersIn, type GroupBy, type ResolvedLinks } from "../orrery/graph";
+import { makeGraphPalette } from "../orrery/colors";
+import {
+  buildGraph,
+  graphDataSignature,
+  type ResolvedLinks,
+} from "../orrery/graph";
 import type { OrreryData } from "../orrery/types";
+import {
+  graphNodeThemeColor,
+  resolveGraphColorAssignments,
+} from "./graph-colors";
 
-export interface VaultGraphOptions {
-  excludeFolders?: Set<string>;
-  onlyFolder?: string | null;
-  groupBy?: GroupBy;
+export interface VaultGraphSnapshot {
+  data: OrreryData;
+  colorForGroup: (group: string) => string;
+  graphGroupSignature: string;
+  nodeGroupSignature: string;
+  dataSignature: string;
 }
 
-function vaultPaths(app: App): string[] {
-  return app.vault.getMarkdownFiles().map((f) => f.path);
-}
-
-export function buildVaultGraph(app: App, opts: VaultGraphOptions = {}): OrreryData {
-  // VaultGraphOptions is structurally BuildOptions; pass it straight through.
+export async function buildVaultGraph(app: App): Promise<VaultGraphSnapshot> {
+  const files = app.vault.getMarkdownFiles();
+  const colors = await resolveGraphColorAssignments(app, files);
   const resolved = (app.metadataCache.resolvedLinks ?? {}) as ResolvedLinks;
-  return buildGraph(vaultPaths(app), resolved, opts);
-}
+  const data = buildGraph(
+    files.map((file) => file.path),
+    resolved,
+    { groupsByPath: colors.groupsByPath }
+  );
 
-export function vaultFolders(app: App): string[] {
-  return foldersIn(vaultPaths(app));
+  return {
+    data,
+    colorForGroup: makeGraphPalette(
+      colors.colorsByGroup,
+      graphNodeThemeColor()
+    ),
+    graphGroupSignature: colors.graphGroupSignature,
+    nodeGroupSignature: colors.nodeGroupSignature,
+    dataSignature: graphDataSignature(data),
+  };
 }

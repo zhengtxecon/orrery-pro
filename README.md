@@ -1,67 +1,58 @@
-# Orrery
+# Orrery Tags
 
-![A rotating 3D orrery of an Obsidian vault's link graph](docs/orrery.gif)
+Orrery Tags is a private derivative of [c-miles/Orrery](https://github.com/c-miles/orrery). It renders an Obsidian vault as a slowly rotating 3D galaxy while using the global Graph View's color groups as its single source of truth.
 
-Orrery turns your Obsidian vault into a slowly rotating 3D galaxy. Every note is a glowing star, every link is a thread between them, and the whole thing drifts through space over a nebula and a field of stars. The name comes from the old mechanical models of the solar system, the ones with planets circling on brass arms.
+## Graph View color synchronization
 
-It is mostly here to look incredible, but it is also a genuinely nice way to see the shape of your vault: which notes are hubs, how your folders cluster together, and what is floating off on its own.
+- Every global Graph View color-group query is evaluated with Obsidian's own Search query engine.
+- Rules keep their Graph View order. If a note matches several rules, the first matching rule wins.
+- Tag, property, path, content, negation, Boolean, and regex queries therefore behave like Graph View rather than a plugin-specific tag parser.
+- Orrery uses each rule's exact Graph color. Notes that match no rule use the active theme's `--graph-node` color.
+- Folder grouping, folder filtering, custom tag priority, and Orrery-specific color overrides are intentionally absent.
+- The Graph View's main search/filter box is not copied, because it is commonly a temporary visibility filter rather than a durable color rule.
 
-The bigger and more connected your vault is, the better it looks. More notes mean more stars, more links pull those stars into tighter clusters, and more folders bring more color into the mix. A small vault looks calm and tidy. A large, heavily linked one looks like a real galaxy.
+Edit colors, queries, and priority in the global Graph View. Orrery checks for rule changes when its view regains focus. You can also run **Orrery Tags: Refresh colors from Graph View** or use **Refresh now** in plugin settings.
 
 ## Using it
 
-Click the orbit icon in the left ribbon, or open the command palette and run "Open orrery". The graph fills the pane and starts turning on its own.
+Click the orbit icon in the left ribbon, or run **Orrery Tags: Open** from the command palette.
 
 While it is open:
 
-- Drag to spin it yourself.
-- Scroll to zoom in and out.
-- Hover a star to light up its neighbors and dim everything else.
-- Click a star to open that note.
+- Drag empty space to orbit the camera with damping and a short inertial tail.
+- Scroll to zoom.
+- Click a node to open that note in a new tab.
+- Each connection blends its two endpoint colors from the global Graph View; hovering a node brightens the same gradient without flattening it.
+- Planet size follows Core Graph's link-based square-root curve automatically; highly connected notes grow without a single extreme hub shrinking every other planet. **Overall node size** remains a global multiplier.
+- Enable node dragging in settings to pull the surrounding 3D network through link springs and node repulsion. The canvas **引力** slider changes that response live from 0% (only the grabbed node moves) to 200% (strongest propagation); 100% preserves the default feel. The chosen value is saved when the slider is released.
+- On release, the graph rebounds with damping and freezes again after it settles.
+- Enable **Show performance stats** to display rolling interaction FPS and p50/p95 CPU timings for total physics, Charge, Links, Center, node synchronization, and edge rebuilding. It is off by default and does not claim GPU timing.
+- Optional settings control rotation, bloom, node size, labels, the backdrop, and the initial camera framing.
 
-## Embedding it in a note
+You can embed the full-vault orrery in a note:
 
-You can drop a live orrery straight into any note with a code block:
-
-    ```orrery
+    ```orrery-tags
     height: 420
-    folder: Projects
     ```
 
-Both lines are optional. `height` is the height in pixels (default 360). `folder` limits it to a single top-level folder. The embed cleans itself up when you close the note.
+`height` is optional and defaults to 360 pixels. Embedded graphs use the same global Graph View colors; there are no separate `tag` or `folder` parameters.
 
-## Settings
+## Compatibility
 
-These all live under Settings, in the Orrery tab. Reopen the view after changing one.
+Obsidian's public plugin API does not expose the full Search query matcher used by Graph View, so this self-use derivative intentionally calls the same internal matcher as Core Graph. Version 0.3.5 is validated against Obsidian 1.12.7 and fails with an explicit message if that interface is unavailable; it never silently substitutes a partial query parser.
 
-- **Show folder filter bar.** Off by default, which keeps the view clean and full. Turn it on to get a row of folder buttons across the top so you can focus the graph on one folder at a time.
-- **Color nodes by.** How nodes get their colors. "Subfolder" gives you more colors and finer detail. "Top-level folder" gives you fewer, broader groups. Either way the color comes from where a note lives.
-- **Show node labels.** Off by default. Turn it on to show each note's title under its node, handy for reading the graph and clicking between notes. It gets busier on large vaults.
-- **Allow node dragging.** Off by default. Turn it on to grab a node and move it. Its links follow and the rest of the galaxy stays put, and it stays smooth even on big vaults.
-- **Rotation speed.** How fast it spins. Set it to 0 to stop the rotation entirely.
-- **Bloom strength.** How strongly the bright nodes glow. Turn it up for more bloom, down for a cleaner look.
-- **Node size.** Makes every star bigger or smaller.
-- **Initial zoom.** How far back the camera starts. Drop it below 1 to pull back and fit a big vault in frame, raise it above 1 to start closer in. You can always scroll to adjust once it loads.
-- **Background color.** The color behind the graph.
-- **Nebula, Starfield, Core haze.** Toggle each backdrop layer on or off. Turn them all off for a plain dark background.
-- **Exclude folders.** A comma separated list of top-level folders to leave out, handy for something like Templates.
-- **Color overrides.** Pin specific folders to specific colors, one per line, like `Projects: #8aff80`.
-
-Nodes are sized and brightened by how many links they have, so your most connected notes naturally become the big, bright cores near the center.
+The core Search pane must have initialized a query object. In a fresh workspace, run any search once and then refresh Orrery Tags if prompted.
 
 ## Development
 
-    npm install
-    npm run dev     # watch build
-    npm run build   # type-check and production bundle
-    npm test        # unit tests
+```bash
+npm install
+npm test
+npm run build
+```
 
-The renderer under `src/orrery/` has no Obsidian imports, so it can be reused outside Obsidian.
-
-## Also by me
-
-Completely unrelated to graphs, but the main thing I build is [parry](https://parryai.app), a mobile AI messaging app. Take a look if you're curious what I do when I'm not tricking out my vault.
+The renderer under `src/orrery/` remains independent of Obsidian. The Obsidian adapter under `src/obsidian/` owns Graph View query integration.
 
 ## License
 
-MIT
+MIT. The original Orrery copyright notice is preserved in `LICENSE`.

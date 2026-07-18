@@ -1,7 +1,7 @@
 {
-  "name": "obsidian-orrery",
-  "version": "1.0.7",
-  "description": "Render your vault's link graph as a cinematic, auto-rotating 3D orrery.",
+  "name": "obsidian-orrery-tags",
+  "version": "0.3.5",
+  "description": "Render an Obsidian vault as a 3D orrery colored by global Graph View rules.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
@@ -14,19 +14,20 @@
     "3d",
     "visualization"
   ],
-  "author": "c-miles",
+  "author": "Tianxiang Zheng",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.11.0",
     "@types/three": "^0.184.1",
-    "esbuild": "0.20.0",
+    "esbuild": "0.28.1",
     "obsidian": "latest",
     "tslib": "2.6.2",
     "typescript": "5.4.2",
-    "vitest": "^1.6.0"
+    "vitest": "^4.1.10"
   },
   "dependencies": {
     "3d-force-graph": "^1.80.0",
+    "d3-force-3d": "^3.0.6",
     "three": "^0.184.0",
     "three-spritetext": "^1.10.0"
   }

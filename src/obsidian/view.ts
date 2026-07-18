@@ -1,19 +1,26 @@
 import { ItemView, type WorkspaceLeaf } from "obsidian";
 import type OrreryPlugin from "../main";
 import { renderOrrery } from "../orrery/render";
-import type { OrreryData, OrreryHandle, OrreryNode } from "../orrery/types";
-import { buildVaultGraph, vaultFolders, type VaultGraphOptions } from "./graph-data";
+import type { OrreryHandle, OrreryNode } from "../orrery/types";
 import { optionsFromSettings } from "../settings";
+import { globalGraphColorGroupSignature } from "./graph-colors";
+import {
+  buildVaultGraph,
+  type VaultGraphSnapshot,
+} from "./graph-data";
 import { openNoteInTab } from "./open-note";
 
-export const ORRERY_VIEW_TYPE = "orrery-view";
+export const ORRERY_VIEW_TYPE = "orrery-tags-view";
 
 export class OrreryView extends ItemView {
   plugin: OrreryPlugin;
   private handle: OrreryHandle | null = null;
   private ro: ResizeObserver | null = null;
-  private onlyFolder: string | null = null;
-  private lastLinkCount = 0;
+  private renderToken = 0;
+  private isOpen = false;
+  private lastDataSignature = "";
+  private lastGraphGroupSignature = "";
+  private lastNodeGroupSignature = "";
 
   constructor(leaf: WorkspaceLeaf, plugin: OrreryPlugin) {
     super(leaf);
@@ -23,25 +30,47 @@ export class OrreryView extends ItemView {
   getViewType(): string {
     return ORRERY_VIEW_TYPE;
   }
+
   getDisplayText(): string {
-    return "Orrery";
+    return "Orrery Tags";
   }
+
   getIcon(): string {
     return "orbit";
   }
 
   async onOpen(): Promise<void> {
-    this.render();
-    // The link index resolves asynchronously after launch; a cold-start render
-    // can capture a partial graph. Rebuild when the cache finishes resolving and
-    // the link set has grown. registerEvent auto-removes on close.
+    this.isOpen = true;
+    await this.render();
+
+    // The link index resolves asynchronously after launch. Rebuild only if the
+    // resulting graph or color assignments changed, so ordinary resolve events
+    // do not reset the camera.
     this.registerEvent(
-      this.plugin.app.metadataCache.on("resolved", () => this.refreshIfGrown())
+      this.plugin.app.metadataCache.on("resolved", () => {
+        void this.refreshIfDataChanged();
+      })
+    );
+
+    // Graph settings expose no public change event. Comparing their lightweight
+    // signature when this view regains focus gives deterministic synchronization
+    // without polling.
+    this.registerEvent(
+      this.plugin.app.workspace.on("active-leaf-change", (leaf) => {
+        if (leaf?.view === this) void this.refreshIfGraphRulesChanged();
+      })
     );
   }
 
   async onClose(): Promise<void> {
+    this.isOpen = false;
+    this.renderToken += 1;
     this.teardown();
+  }
+
+  async refreshFromGraph(): Promise<void> {
+    if (!this.isOpen) return;
+    await this.render();
   }
 
   private teardown(): void {
@@ -51,73 +80,101 @@ export class OrreryView extends ItemView {
     this.handle = null;
   }
 
-  private scopeOpts(): VaultGraphOptions {
-    return {
-      excludeFolders: this.plugin.excludeSet(),
-      onlyFolder: this.onlyFolder,
-      groupBy: this.plugin.settings.colorBy,
-    };
+  private async refreshIfGraphRulesChanged(): Promise<void> {
+    if (!this.isOpen) return;
+    try {
+      if (
+        globalGraphColorGroupSignature(this.plugin.app) !==
+        this.lastGraphGroupSignature
+      ) {
+        await this.render();
+        return;
+      }
+      // The rules can stay unchanged while an edited note starts or stops
+      // matching one of them. Re-evaluate on focus, but preserve the current
+      // camera unless links or assignments actually changed.
+      await this.refreshIfDataChanged();
+    } catch {
+      // render() surfaces the actionable compatibility error in the view.
+      await this.render();
+    }
   }
 
-  // Re-render only when more links are available than the last build (the
-  // cold-start catch-up), so a routine edit's "resolved" event doesn't reset the
-  // camera while the user is looking. Reuse the freshly-built data so render()
-  // doesn't rebuild the whole graph a second time.
-  private refreshIfGrown(): void {
-    const data = buildVaultGraph(this.plugin.app, this.scopeOpts());
-    if (data.links.length <= this.lastLinkCount) return;
-    this.render(data);
-  }
-
-  private render(prebuilt?: OrreryData): void {
-    this.teardown();
-    const root = this.contentEl;
-    root.empty();
-    root.addClass("orrery-root");
-
-    // Folder filter bar is opt-in (Settings -> Show folder filter bar). Off by
-    // default so the orrery owns the whole pane. When on, it's a single,
-    // non-wrapping row of chips so the layout never reflows as you switch.
-    if (this.plugin.settings.showFilters) {
-      this.renderFilterBar(root);
+  private async refreshIfDataChanged(): Promise<void> {
+    if (!this.isOpen) return;
+    let snapshot: VaultGraphSnapshot;
+    try {
+      snapshot = await buildVaultGraph(this.plugin.app);
+    } catch (error) {
+      console.error("[Orrery Tags] Could not refresh Graph View colors", error);
+      return;
     }
 
-    const mount = root.createDiv({ cls: "orrery-canvas" });
-    const data = prebuilt ?? buildVaultGraph(this.plugin.app, this.scopeOpts());
-    this.lastLinkCount = data.links.length;
-    if (!data.nodes.length) {
-      mount.createDiv({ cls: "orrery-error", text: "No notes in scope." });
+    if (!this.isOpen) return;
+
+    if (
+      snapshot.dataSignature === this.lastDataSignature &&
+      snapshot.graphGroupSignature === this.lastGraphGroupSignature &&
+      snapshot.nodeGroupSignature === this.lastNodeGroupSignature
+    ) {
+      return;
+    }
+    await this.render(snapshot);
+  }
+
+  private async render(prebuilt?: VaultGraphSnapshot): Promise<void> {
+    if (!this.isOpen) return;
+    const token = ++this.renderToken;
+    this.teardown();
+
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("orrery-tags-root");
+    const mount = root.createDiv({ cls: "orrery-tags-canvas" });
+    mount.createDiv({
+      cls: "orrery-tags-status",
+      text: "Loading Graph View colors…",
+    });
+
+    let snapshot: VaultGraphSnapshot;
+    try {
+      snapshot = prebuilt ?? (await buildVaultGraph(this.plugin.app));
+    } catch (error) {
+      if (token !== this.renderToken) return;
+      console.error("[Orrery Tags] Could not load Graph View colors", error);
+      mount.empty();
+      mount.createDiv({
+        cls: "orrery-tags-error",
+        text: `Could not sync Graph View colors. ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      });
+      return;
+    }
+
+    if (token !== this.renderToken) return;
+    mount.empty();
+    this.lastDataSignature = snapshot.dataSignature;
+    this.lastGraphGroupSignature = snapshot.graphGroupSignature;
+    this.lastNodeGroupSignature = snapshot.nodeGroupSignature;
+
+    if (!snapshot.data.nodes.length) {
+      mount.createDiv({ cls: "orrery-tags-error", text: "No notes in this vault." });
       return;
     }
 
     const options = {
-      ...optionsFromSettings(this.plugin.settings),
+      ...optionsFromSettings(
+        this.plugin.settings,
+        snapshot.colorForGroup
+      ),
       onNodeClick: (node: OrreryNode) => openNoteInTab(this.plugin, node.id),
+      onGravityStrengthCommit: (strength: number) =>
+        this.plugin.setGravityStrength(strength),
     };
 
-    this.handle = renderOrrery(mount, data, options);
+    this.handle = renderOrrery(mount, snapshot.data, options);
     this.attachResize(mount);
-  }
-
-  private renderFilterBar(root: HTMLElement): void {
-    const bar = root.createDiv({ cls: "orrery-bar" });
-    const chips = bar.createDiv({ cls: "orrery-chips" });
-    const exclude = this.plugin.excludeSet();
-    const folders = ["__all__", ...vaultFolders(this.plugin.app).filter((f) => !exclude.has(f))];
-    for (const f of folders) {
-      const isAll = f === "__all__";
-      const active = (isAll && this.onlyFolder === null) || f === this.onlyFolder;
-      const chip = chips.createEl("button", {
-        cls: "orrery-chip" + (active ? " is-active" : ""),
-        text: isAll ? "All" : f,
-      });
-      chip.addEventListener("click", () => {
-        const next = isAll ? null : f;
-        if (next === this.onlyFolder) return;
-        this.onlyFolder = next;
-        this.render();
-      });
-    }
   }
 
   private attachResize(mount: HTMLElement): void {

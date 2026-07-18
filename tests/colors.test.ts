@@ -1,44 +1,35 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  autoColorForGroup,
-  makePalette,
-  parseOverrides,
+  graphGroupId,
+  hash01,
+  makeGraphPalette,
+  rgbIntToHex,
 } from "../src/orrery/colors";
 
-describe("autoColorForGroup", () => {
-  it("is deterministic for the same name", () => {
-    expect(autoColorForGroup("Projects")).toBe(autoColorForGroup("Projects"));
+describe("Graph View colors", () => {
+  it("keeps renderer hashes stable without using them as colors", () => {
+    expect(hash01("a.md->b.md")).toBe(hash01("a.md->b.md"));
+    expect(hash01("a.md->b.md")).not.toBe(hash01("b.md->a.md"));
   });
-  it("returns a #rrggbb hex", () => {
-    expect(autoColorForGroup("Wiki")).toMatch(/^#[0-9a-f]{6}$/);
-  });
-  it("differs across distinct names", () => {
-    expect(autoColorForGroup("Projects")).not.toBe(autoColorForGroup("Areas"));
-  });
-});
 
-describe("parseOverrides", () => {
-  it("parses lines, adds a missing '#', ignores junk", () => {
-    const o = parseOverrides("Projects: 8aff80\nAreas: #ffca80\nno-colon line\nBad: zzzz\n");
-    expect(o).toEqual({ Projects: "#8aff80", Areas: "#ffca80" });
+  it("uses stable ids based on Graph color-group order", () => {
+    expect(graphGroupId(0)).toBe("graph-group:0");
+    expect(graphGroupId(12)).toBe("graph-group:12");
   });
-  it("last duplicate key wins", () => {
-    expect(parseOverrides("Projects: #111111\nProjects: #222222")).toEqual({
-      Projects: "#222222",
-    });
-  });
-  it("keeps uppercase hex and multi-word folder keys", () => {
-    expect(parseOverrides("My Folder: #A1B2C3")).toEqual({ "My Folder": "#A1B2C3" });
-  });
-  it("rejects 3-digit and 8-digit hex (only #rrggbb)", () => {
-    expect(parseOverrides("A: #fff\nB: #aabbccdd")).toEqual({});
-  });
-});
 
-describe("makePalette", () => {
-  it("uses an override when present, else the auto color", () => {
-    const p = makePalette({ Projects: "#123456" });
-    expect(p("Projects")).toBe("#123456");
-    expect(p("Areas")).toBe(autoColorForGroup("Areas"));
+  it("converts packed Graph rgb values to padded CSS hex", () => {
+    expect(rgbIntToHex(0)).toBe("#000000");
+    expect(rgbIntToHex(50)).toBe("#000032");
+    expect(rgbIntToHex(0xff00aa)).toBe("#ff00aa");
+  });
+
+  it("uses exact group colors and the theme fallback for unmatched notes", () => {
+    const palette = makeGraphPalette(
+      { "graph-group:0": "#ff0000", "graph-group:3": "#00fbff" },
+      "#b3b3b3"
+    );
+    expect(palette("graph-group:0")).toBe("#ff0000");
+    expect(palette("graph-group:3")).toBe("#00fbff");
+    expect(palette("graph-default")).toBe("#b3b3b3");
   });
 });

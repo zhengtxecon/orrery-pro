@@ -1,41 +1,31 @@
-// PURE graph model. No Obsidian imports: turns a list of markdown paths + the
-// resolved-links index into nodes/links grouped by top-level folder, so the
-// renderer and the unit tests can run without a vault.
+// PURE graph model. No Obsidian imports: turns markdown paths plus the
+// resolved-links index into renderer-ready nodes and links. Color membership
+// is supplied by the host because Obsidian's Graph View owns that logic.
 
+import { DEFAULT_GRAPH_GROUP } from "./colors";
 import type { OrreryData, OrreryNode } from "./types";
 
 // Obsidian's resolvedLinks shape: { [sourcePath]: { [destPath]: count } }.
 export type ResolvedLinks = Record<string, Record<string, number>>;
 
-// How nodes are bucketed for color. "top" = top-level folder (few, broad color
-// groups); "folder" = the file's immediate containing folder path (more colors,
-// finer-grained). Filtering always uses the top-level folder regardless of this.
-export type GroupBy = "top" | "folder";
-
 export interface BuildOptions {
-  /** Top-level folders to exclude entirely. */
-  excludeFolders?: Set<string>;
-  /** If set, keep only files whose top-level folder equals this. */
-  onlyFolder?: string | null;
-  /** Which folder level drives the color bucket. Defaults to "top". */
-  groupBy?: GroupBy;
+  /** Graph View color-group id assigned to each markdown path. */
+  groupsByPath?: Record<string, string>;
 }
 
-// Top-level folder of a vault path. "a/b/c.md" -> "a"; "note.md" -> "(root)".
-export function topLevelFolder(path: string): string {
-  const slash = path.indexOf("/");
-  return slash === -1 ? "(root)" : path.slice(0, slash);
-}
-
-// Immediate containing folder of a vault path. "a/b/c.md" -> "a/b";
-// "a/x.md" -> "a"; "note.md" -> "(root)".
-export function containingFolder(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return slash === -1 ? "(root)" : path.slice(0, slash);
-}
-
-function groupFor(path: string, groupBy: GroupBy): string {
-  return groupBy === "folder" ? containingFolder(path) : topLevelFolder(path);
+// Stable topology + degree signature. The Obsidian view uses this to rebuild
+// when links are rewired without changing the total link count; that matters
+// for both edge geometry and automatic node sizes.
+export function graphDataSignature(data: OrreryData): string {
+  const nodes = data.nodes
+    .map((node) => `${node.id}\u0000${node.deg}`)
+    .sort()
+    .join("\u0001");
+  const links = data.links
+    .map((link) => `${link.source}\u0000${link.target}`)
+    .sort()
+    .join("\u0001");
+  return `${nodes}\u0002${links}`;
 }
 
 function basename(path: string): string {
@@ -44,25 +34,14 @@ function basename(path: string): string {
 }
 
 // Build nodes + links from markdown paths and the resolved-links index. Drops
-// non-markdown, out-of-scope files, and self-links; degree counts both ends.
+// non-markdown, missing targets, and self-links; degree counts both ends.
 export function buildGraph(
   paths: string[],
   resolved: ResolvedLinks,
   opts: BuildOptions = {}
 ): OrreryData {
-  const exclude = opts.excludeFolders ?? new Set<string>();
-  const only = opts.onlyFolder ?? null;
-  const groupBy = opts.groupBy ?? "top";
-
-  const inScope = (p: string): boolean => {
-    if (!p.endsWith(".md")) return false;
-    const top = topLevelFolder(p);
-    if (exclude.has(top)) return false;
-    if (only && top !== only) return false;
-    return true;
-  };
-
-  const present = new Set(paths.filter(inScope));
+  const groupsByPath = opts.groupsByPath ?? {};
+  const present = new Set(paths.filter((path) => path.endsWith(".md")));
 
   const deg = new Map<string, number>();
   const links: OrreryData["links"] = [];
@@ -77,29 +56,14 @@ export function buildGraph(
   }
 
   const nodes: OrreryNode[] = [];
-  for (const p of present) {
+  for (const path of present) {
     nodes.push({
-      id: p,
-      label: basename(p),
-      group: groupFor(p, groupBy),
-      deg: deg.get(p) ?? 0,
+      id: path,
+      label: basename(path),
+      group: groupsByPath[path] ?? DEFAULT_GRAPH_GROUP,
+      deg: deg.get(path) ?? 0,
     });
   }
 
   return { nodes, links };
-}
-
-// Distinct top-level folders present in a set of paths, in first-seen order.
-export function foldersIn(paths: string[]): string[] {
-  const seen: string[] = [];
-  const set = new Set<string>();
-  for (const p of paths) {
-    if (!p.endsWith(".md")) continue;
-    const top = topLevelFolder(p);
-    if (!set.has(top)) {
-      set.add(top);
-      seen.push(top);
-    }
-  }
-  return seen;
 }
