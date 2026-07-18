@@ -32,7 +32,8 @@ jobs:
         run: npm run build
 
       - name: Verify release tag matches manifest version
-        run: node -e 'process.exit(require(process.argv[1]).version === process.env.GITHUB_REF_NAME ? 0 : 1)' ./manifest.json
+        run: >-
+          node -e 'process.exit(require(process.argv[1]).version === process.env.GITHUB_REF_NAME ? 0 : 1)' ./manifest.json
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
