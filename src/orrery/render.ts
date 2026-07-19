@@ -35,6 +35,7 @@ import {
   InteractionPerformanceTracker,
 } from "./performance-metrics";
 import { interactionChargeTheta, maximumNodeSpeed } from "./physics-quality";
+import { cameraPositionForTarget } from "./camera-focus";
 import type { OrreryData, OrreryHandle, OrreryNode, OrreryOptions } from "./types";
 
 type ON = NodeObject & OrreryNode;
@@ -69,6 +70,9 @@ const GRAPH_VIEW_SIZE_TO_WORLD = 0.3;
 const GRAVITY_STRENGTH_MIN = 0;
 const GRAVITY_STRENGTH_MAX = 2;
 const GRAVITY_STRENGTH_STEP = 0.05;
+const FOCUS_MIN_DISTANCE = 80;
+const FOCUS_RADIUS_MULTIPLIER = 10;
+const FOCUS_TRANSITION_MS = 650;
 
 function timedPhysicsForce(
   force: unknown,
@@ -142,7 +146,7 @@ export function renderOrrery(
   // Host-agnostic public entry point: an empty graph would throw in the hub
   // reduce below, so return an inert handle for any host that does not pre-guard.
   if (!data.nodes.length) {
-    return { resize() {}, destroy() {} };
+    return { resize() {}, focusNode: () => false, destroy() {} };
   }
 
   const color = options.colorForGroup;
@@ -215,6 +219,7 @@ export function renderOrrery(
   };
   let destroyed = false;
   let autoRotateTimer: number | null = null;
+  let pendingFocusId: string | null = null;
 
   // OrbitControls damping gives camera rotation a short, physical-feeling tail
   // instead of mapping every mouse sample directly to a visible camera jump.
@@ -251,6 +256,41 @@ export function renderOrrery(
   const onControlsEnd = () => resumeAutoRotateLater();
   controls.addEventListener("start", onControlsStart);
   controls.addEventListener("end", onControlsEnd);
+
+  const focusDirection = new THREE.Vector3();
+  function focusNode(id: string): boolean {
+    const node = nodeById.get(id);
+    if (!node) return false;
+    if (
+      typeof node.x !== "number" ||
+      typeof node.y !== "number" ||
+      typeof node.z !== "number" ||
+      !Number.isFinite(node.x) ||
+      !Number.isFinite(node.y) ||
+      !Number.isFinite(node.z)
+    ) {
+      pendingFocusId = id;
+      return true;
+    }
+
+    pendingFocusId = null;
+    pauseAutoRotate();
+    graph.camera().getWorldDirection(focusDirection);
+    const target = { x: node.x, y: node.y, z: node.z };
+    const radius =
+      graphViewNodeSize(node.deg) * GRAPH_VIEW_SIZE_TO_WORLD * options.nodeScale;
+    const distance = Math.max(
+      FOCUS_MIN_DISTANCE,
+      radius * FOCUS_RADIUS_MULTIPLIER
+    );
+    graph.cameraPosition(
+      cameraPositionForTarget(target, focusDirection, distance),
+      target,
+      FOCUS_TRANSITION_MS
+    );
+    resumeAutoRotateLater();
+    return true;
+  }
 
   // Camera up front (0s transition) at a distance scaled by node count, from a
   // random point on the surrounding sphere. initialZoom pulls back (<1)/in (>1).
@@ -1160,6 +1200,7 @@ export function renderOrrery(
     buildEdges();
     updateAllEdgeGeom();
     syncHazePosition();
+    if (pendingFocusId) focusNode(pendingFocusId);
   });
 
   // UnrealBloomPass tuned so ONLY the bright neon cores bloom.
@@ -1198,9 +1239,11 @@ export function renderOrrery(
       graph.width(width || 800);
       graph.height(height || 600);
     },
+    focusNode,
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      pendingFocusId = null;
       cancelAutoRotateResume();
       controls.removeEventListener("start", onControlsStart);
       controls.removeEventListener("end", onControlsEnd);

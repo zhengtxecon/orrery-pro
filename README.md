@@ -19,6 +19,7 @@ Click the orbit icon in the left ribbon, or run **Orrery Pro: Open** from the co
 
 While it is open:
 
+- Click the search icon in the view header, or run **Orrery Pro: Locate note by title**, then choose a fuzzy title match to fly the camera to that note. Duplicate titles show their folder path.
 - Drag empty space to orbit the camera with damping and a short inertial tail.
 - Scroll to zoom.
 - Click a node to open that note in a new tab.

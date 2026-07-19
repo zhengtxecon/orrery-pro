@@ -24,6 +24,11 @@ export default class OrreryProPlugin extends Plugin {
       callback: () => void this.activateView(),
     });
     this.addCommand({
+      id: "locate-note",
+      name: "Locate note by title",
+      callback: () => void this.openNoteLocator(),
+    });
+    this.addCommand({
       id: "refresh-graph-colors",
       name: "Refresh colors from Graph View",
       callback: () => void this.refreshColorsWithNotice(),
@@ -36,7 +41,7 @@ export default class OrreryProPlugin extends Plugin {
     // Obsidian tears down registered views/leaves automatically.
   }
 
-  async activateView(): Promise<void> {
+  async activateView(): Promise<OrreryView | null> {
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(ORRERY_VIEW_TYPE)[0];
     if (!leaf) {
@@ -44,6 +49,12 @@ export default class OrreryProPlugin extends Plugin {
       await leaf.setViewState({ type: ORRERY_VIEW_TYPE, active: true });
     }
     await workspace.revealLeaf(leaf);
+    return leaf.view instanceof OrreryView ? leaf.view : null;
+  }
+
+  private async openNoteLocator(): Promise<void> {
+    const view = await this.activateView();
+    if (view) view.openNoteLocator();
   }
 
   async refreshOpenViews(): Promise<number> {

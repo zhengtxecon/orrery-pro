@@ -51,5 +51,7 @@ export interface OrreryOptions {
 
 export interface OrreryHandle {
   resize(width: number, height: number): void;
+  /** Move the camera to a note. Returns false when the node id is unknown. */
+  focusNode(id: string): boolean;
   destroy(): void;
 }

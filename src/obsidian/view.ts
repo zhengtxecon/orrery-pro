@@ -1,4 +1,4 @@
-import { ItemView, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, type TFile, type WorkspaceLeaf } from "obsidian";
 import type OrreryProPlugin from "../main";
 import { renderOrrery } from "../orrery/render";
 import type { OrreryHandle, OrreryNode } from "../orrery/types";
@@ -9,6 +9,7 @@ import {
   type VaultGraphSnapshot,
 } from "./graph-data";
 import { openNoteInTab } from "./open-note";
+import { NoteTitleSuggestModal } from "./note-search";
 
 export const ORRERY_VIEW_TYPE = "orrery-pro-view";
 
@@ -21,6 +22,7 @@ export class OrreryView extends ItemView {
   private lastDataSignature = "";
   private lastGraphGroupSignature = "";
   private lastNodeGroupSignature = "";
+  private pendingFocus: { path: string; title: string } | null = null;
 
   constructor(leaf: WorkspaceLeaf, plugin: OrreryProPlugin) {
     super(leaf);
@@ -41,6 +43,9 @@ export class OrreryView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.isOpen = true;
+    this.addAction("search", "Locate note by title", () =>
+      this.openNoteLocator()
+    );
     await this.render();
 
     // The link index resolves asynchronously after launch. Rebuild only if the
@@ -64,8 +69,36 @@ export class OrreryView extends ItemView {
 
   async onClose(): Promise<void> {
     this.isOpen = false;
+    this.pendingFocus = null;
     this.renderToken += 1;
     this.teardown();
+  }
+
+  openNoteLocator(): void {
+    const files = this.plugin.app.vault.getMarkdownFiles();
+    if (!files.length) {
+      new Notice("No notes in this vault.");
+      return;
+    }
+    new NoteTitleSuggestModal(this.app, files, (file) =>
+      this.locateNote(file)
+    ).open();
+  }
+
+  private locateNote(file: TFile): void {
+    if (!this.handle) {
+      this.pendingFocus = { path: file.path, title: file.basename };
+      return;
+    }
+    this.finishLocate(file.path, file.basename);
+  }
+
+  private finishLocate(path: string, title: string): void {
+    if (this.handle?.focusNode(path)) {
+      new Notice(`Located “${title}”.`);
+    } else {
+      new Notice(`Could not locate “${title}” in Orrery Pro.`);
+    }
   }
 
   async refreshFromGraph(): Promise<void> {
@@ -174,6 +207,11 @@ export class OrreryView extends ItemView {
     };
 
     this.handle = renderOrrery(mount, snapshot.data, options);
+    if (this.pendingFocus) {
+      const pending = this.pendingFocus;
+      this.pendingFocus = null;
+      this.finishLocate(pending.path, pending.title);
+    }
     this.attachResize(mount);
   }
 
